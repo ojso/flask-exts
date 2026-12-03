@@ -77,12 +77,10 @@ class FileSize:
 
         for f in field_data:
             try:
-                file_size = f.content_length if "Content-Length" in f.headers else 0
-                if not file_size:
-                    # Seek to the end instead of reading the file so a large
-                    # upload cannot exhaust memory before the limit is checked.
-                    f.seek(0, os.SEEK_END)
-                    file_size = f.tell()
+                # Measure the actual stream size; the multipart Content-Length
+                # header is client-controlled and must not be trusted.
+                f.seek(0, os.SEEK_END)
+                file_size = f.tell()
             finally:
                 f.seek(0)  # reset cursor position to beginning of file
 

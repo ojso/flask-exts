@@ -102,6 +102,9 @@ class MenuLink(BaseMenu):
         super().__init__(name, "link")
         self._url = url
 
+    def get_url(self):
+        return self._url
+
 
 class Menu:
     def __init__(self, admin):

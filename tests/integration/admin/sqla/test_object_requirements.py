@@ -18,7 +18,7 @@ def rbac_authorizer(app):
     """Replace the default simple authorizer for object-level checks."""
     security = app.extensions["exts"].get_extension("security").get_security()
     authorizer = RBACAuthorizer()
-    security._registry.register("authorizer", authorizer)
+    security._registry.replace("authorizer", authorizer)
     return authorizer
 
 

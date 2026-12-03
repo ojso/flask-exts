@@ -71,6 +71,8 @@ def _language_url(code):
 
 
 def timezone_selector():
+    if not request:
+        return None
     # save timezone to session if timezone exists in args
     if request.args.get("timezone"):
         session["timezone"] = request.args.get("timezone")

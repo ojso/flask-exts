@@ -8,8 +8,8 @@ class Unique:
     """Checks field value unicity against specified table field.
 
     Args:
-        get_session:
-            A function that return a SQAlchemy Session.
+        session:
+            A SQLAlchemy Session.
         model:
             The model to check unicity against.
         column:
@@ -29,7 +29,7 @@ class Unique:
             return
 
         stmt = select(self.model).where(self.column == field.data)
-        obj = self.session.execute(stmt).scalar_one_or_none()
+        obj = self.session.execute(stmt).scalars().first()
         # If obj is None the value is unique and we can stop here. Otherwise we
         # need to check if it's the same object as the one being edited (if any).
         if obj is None:

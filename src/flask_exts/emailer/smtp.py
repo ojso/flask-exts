@@ -1,6 +1,7 @@
 import smtplib
 import ssl
 from email.message import EmailMessage
+from email.utils import getaddresses
 
 from .sender import Sender
 
@@ -28,8 +29,7 @@ class SmtpSSL(Sender):
         emsg["Subject"] = data["subject"]
         emsg.set_content(data["content"])
 
-        if data.get("From") is None:
-            emsg["From"] = self.user
+        emsg["From"] = data.get("From") or self.user
 
         emsg["To"] = data["to"]
 
@@ -43,6 +43,14 @@ class SmtpSSL(Sender):
 
     def send(self, data):
         emsg = self.create_emsg(data)
+        # Collect every recipient (including Bcc) before stripping the Bcc
+        # header, so Bcc addresses are delivered but not disclosed to others.
+        headers = (
+            emsg.get_all("To", []) + emsg.get_all("Cc", []) + emsg.get_all("Bcc", [])
+        )
+        to_addrs = [addr for _, addr in getaddresses(headers) if addr]
+        if "Bcc" in emsg:
+            del emsg["Bcc"]
         try:
             with smtplib.SMTP_SSL(
                 self.host,
@@ -52,7 +60,7 @@ class SmtpSSL(Sender):
             ) as smtp:
                 # smtp.set_debuglevel(1)
                 smtp.login(self.user, self.password)
-                senderrs = smtp.send_message(emsg)
+                senderrs = smtp.send_message(emsg, to_addrs=to_addrs)
                 return senderrs
         except _SMTP_ERRORS as e:
             raise SmtpError(f"send mail to {data.get('to')!r} failed") from e

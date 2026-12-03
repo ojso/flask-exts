@@ -1,6 +1,9 @@
+from ..plugin_core.registry import PluginRegistry
+
+
 class Registry:
     def __init__(self):
-        self._plugins = {}
+        self._plugins = PluginRegistry()
 
     def init_all(self, app):
         # email verification
@@ -57,7 +60,11 @@ class Registry:
         )
 
     def register(self, name, plugin):
-        self._plugins[name] = plugin
+        self._plugins.register(name, plugin)
+
+    def replace(self, name, plugin):
+        """Register ``plugin`` under ``name``, replacing an existing entry."""
+        self._plugins.replace(name, plugin)
 
     def get(self, name: str):
         return self._plugins.get(name)

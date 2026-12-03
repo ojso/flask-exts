@@ -30,8 +30,9 @@ def test_smtp_ssl_sends_over_a_verified_context(monkeypatch):
         def login(self, user, password):
             captured["login"] = (user, password)
 
-        def send_message(self, emsg):
+        def send_message(self, emsg, to_addrs=None):
             captured["message"] = emsg
+            captured["to_addrs"] = to_addrs
             return {"someone@example.com": (550, b"no such user")}
 
     monkeypatch.setattr(smtp_module.smtplib, "SMTP_SSL", FakeSMTP)
@@ -61,3 +62,51 @@ def test_smtp_ssl_wraps_tls_failures(monkeypatch):
         SmtpSSL("smtp.example.com", 465, "user", "password").send(MESSAGE)
 
     assert isinstance(excinfo.value.__cause__, ssl.SSLCertVerificationError)
+
+
+class CapturingSMTP:
+    def __init__(self, host, port, timeout=None, context=None):
+        self.captured = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        return False
+
+    def login(self, user, password):
+        pass
+
+    def send_message(self, emsg, to_addrs=None):
+        self.captured["message"] = emsg
+        self.captured["to_addrs"] = to_addrs
+        return {}
+
+
+def test_smtp_ssl_honors_caller_from(monkeypatch):
+    """A caller-supplied From must be used, not dropped."""
+    fake = CapturingSMTP("h", 465)
+    monkeypatch.setattr(smtp_module.smtplib, "SMTP_SSL", lambda *a, **k: fake)
+
+    SmtpSSL("h", 465, "user", "password").send(
+        {**MESSAGE, "From": "noreply@example.com"}
+    )
+
+    assert fake.captured["message"]["From"] == "noreply@example.com"
+
+
+def test_smtp_ssl_strips_bcc_header_but_delivers(monkeypatch):
+    """Bcc recipients are delivered but the header is removed."""
+    fake = CapturingSMTP("h", 465)
+    monkeypatch.setattr(smtp_module.smtplib, "SMTP_SSL", lambda *a, **k: fake)
+
+    SmtpSSL("h", 465, "user", "password").send(
+        {**MESSAGE, "cc": "cc@example.com", "bcc": "bcc@example.com"}
+    )
+
+    emsg = fake.captured["message"]
+    assert "Bcc" not in emsg
+    to_addrs = fake.captured["to_addrs"]
+    assert "bcc@example.com" in to_addrs
+    assert "cc@example.com" in to_addrs
+    assert MESSAGE["to"] in to_addrs

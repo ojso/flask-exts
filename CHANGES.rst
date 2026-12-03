@@ -3,6 +3,55 @@ Changelog
 
 All notable changes to this project are documented in this file.
 
+1.0.1 - 2026-12-03
+------------------
+
+Fixed
+~~~~~
+
+- External menu links keep their configured URL; the navbar no longer renders
+  ``href="None"`` for link items.
+
+- Numeric "in list" filters coerce and validate their input, so non-numeric
+  values are rejected instead of reaching the database as strings.
+
+- ``FileSize`` measures the uploaded stream instead of trusting the
+  client-provided ``Content-Length``, so a forged header cannot bypass the
+  limit.
+
+- ``SmtpSSL`` sends a caller-supplied ``From`` header and delivers ``Bcc``
+  recipients without leaving the ``Bcc`` header in the message.
+
+- ``JSONField`` round-trips falsy values (``0``, ``false``, ``[]``, ``{}``)
+  instead of rendering them as an empty string.
+
+- ``Unique`` validates against the first matching row, so pre-existing
+  duplicates produce a validation error instead of a server error.
+
+- Form data extraction ignores JSON bodies that are not objects, and
+  translation lookup works outside a request context.
+
+- The admin list view ignores malformed filter positions instead of raising.
+
+- ``save_user`` persists a new user whose ``id`` is still ``None``.
+
+- Object-level authorization denies inactive users, matching the view-level
+  authorization gate.
+
+- ``timezone_selector`` returns ``None`` outside a request instead of raising.
+
+Changed
+~~~~~~~
+
+- Extension, frontend-plugin, and security-plugin registration now share an
+  internal registry. Registering a security plugin under an existing name now
+  raises ``ValueError`` instead of silently replacing the existing instance;
+  use the registry's explicit replace path when an override is intended.
+
+- ``remove_user`` raises ``NotImplementedError`` instead of returning the
+  exception class, so callers no longer treat the unsupported operation as
+  success.
+
 1.0.0 - 2026-11-25
 ------------------
 

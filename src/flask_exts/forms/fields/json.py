@@ -15,7 +15,7 @@ class JSONField(TextAreaField):
                 raise ValueError(self.gettext("Invalid JSON"))
 
     def _value(self):
-        if self.data:
+        if self.data is not None:
             return json.dumps(self.data, ensure_ascii=False)
         else:
             return ""

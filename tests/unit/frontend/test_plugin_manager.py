@@ -93,3 +93,13 @@ def test_load_resources_returns_markup_in_dependency_order(manager, app):
 
         assert manager.load_styles() == Markup("base-css\nfeature-css")
         assert manager.load_scripts() == Markup("base-js\nfeature-js")
+
+
+def test_ordered_names_rejects_missing_dependencies(manager, app):
+    manager.register_plugin(FakePlugin("feature", dependencies=["missing"]))
+
+    with app.test_request_context():
+        manager.add_request_plugins(["feature"])
+
+        with pytest.raises(ValueError, match="Plugin 'missing' is not registered."):
+            manager.ordered_names()

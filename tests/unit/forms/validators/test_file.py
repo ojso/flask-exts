@@ -17,7 +17,12 @@ def make_field(file_storage):
     return SimpleNamespace(data=file_storage, gettext=lambda message: message)
 
 
-def test_rejects_file_over_content_length_without_reading():
+def test_ignores_client_content_length_and_measures_stream():
+    """A lying Content-Length must not be trusted.
+
+    A large claimed Content-Length with a small actual body must be accepted
+    (the real size is measured), and the stream must not be read to do so.
+    """
     upload = FileStorage(
         stream=UnreadableStream(b"small"),
         filename="large.bin",
@@ -26,8 +31,21 @@ def test_rejects_file_over_content_length_without_reading():
 
     validator = FileSize(max_size=1024)
 
+    validator(None, make_field(upload))  # actual body is 5 bytes, within limit
+
+    assert upload.stream.tell() == 0
+
+
+def test_rejects_large_body_with_small_content_length():
+    """A small claimed Content-Length must not mask a large body."""
+    upload = FileStorage(
+        stream=io.BytesIO(b"x" * 2048),
+        filename="big.bin",
+        content_length=1,
+    )
+
     with pytest.raises(ValidationError):
-        validator(None, make_field(upload))
+        FileSize(max_size=1024)(None, make_field(upload))
 
     assert upload.stream.tell() == 0
 

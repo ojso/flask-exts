@@ -3,6 +3,7 @@ from flask import current_app, request
 # from wtforms.i18n import get_translations
 from flask_babel import get_locale, get_translations
 from werkzeug.datastructures import CombinedMultiDict, ImmutableMultiDict
+from wtforms.i18n import get_translations as null_translations
 from wtforms.meta import DefaultMeta
 
 from .csrf import CSRF_FIELD_NAME, FlaskFormCSRF
@@ -31,11 +32,14 @@ class FlaskMeta(DefaultMeta):
             elif request.form:
                 return request.form
             elif request.is_json:
-                return ImmutableMultiDict(request.get_json())
+                payload = request.get_json(silent=True)
+                if isinstance(payload, dict):
+                    return ImmutableMultiDict(payload)
+                return None
         else:
             return None
 
     def get_translations(self, form):
         if get_locale() is None:
-            return
+            return null_translations()
         return get_translations()

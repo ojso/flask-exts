@@ -271,18 +271,18 @@ IntEqualFilter = type("IntEqualFilter", (FilterEqual, BaseIntFilter), {})
 IntNotEqualFilter = type("IntNotEqualFilter", (FilterNotEqual, BaseIntFilter), {})
 IntGreaterFilter = type("IntGreaterFilter", (FilterGreater, BaseIntFilter), {})
 IntSmallerFilter = type("IntSmallerFilter", (FilterSmaller, BaseIntFilter), {})
-IntInListFilter = type("IntInListFilter", (FilterInList, BaseIntListFilter), {})
+IntInListFilter = type("IntInListFilter", (BaseIntListFilter, FilterInList), {})
 IntNotInListFilter = type(
-    "IntNotInListFilter", (FilterNotInList, BaseIntListFilter), {}
+    "IntNotInListFilter", (BaseIntListFilter, FilterNotInList), {}
 )
 
 FloatEqualFilter = type("FloatEqualFilter", (FilterEqual, BaseFloatFilter), {})
 FloatNotEqualFilter = type("FloatNotEqualFilter", (FilterNotEqual, BaseFloatFilter), {})
 FloatGreaterFilter = type("FloatGreaterFilter", (FilterGreater, BaseFloatFilter), {})
 FloatSmallerFilter = type("FloatSmallerFilter", (FilterSmaller, BaseFloatFilter), {})
-FloatInListFilter = type("FloatInListFilter", (FilterInList, BaseFloatListFilter), {})
+FloatInListFilter = type("FloatInListFilter", (BaseFloatListFilter, FilterInList), {})
 FloatNotInListFilter = type(
-    "FloatNotInListFilter", (FilterNotInList, BaseFloatListFilter), {}
+    "FloatNotInListFilter", (BaseFloatListFilter, FilterNotInList), {}
 )
 
 DateEqualFilter = type("DateEqualFilter", (FilterEqual, BaseDateFilter), {})

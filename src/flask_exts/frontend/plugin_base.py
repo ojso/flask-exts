@@ -1,7 +1,9 @@
 from typing import ClassVar
 
+from ..plugin_core.base import Plugin
 
-class PluginBase:
+
+class PluginBase(Plugin):
     _registry: ClassVar[dict] = {}
 
     def __init_subclass__(cls, **kwargs):

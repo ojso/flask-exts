@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
 
+from ..plugin_core.base import Plugin
 
-class Extension(ABC):
+
+class Extension(Plugin, ABC):
     """Base class for all Flask-Exts extensions.
 
     Lifecycle, in order:

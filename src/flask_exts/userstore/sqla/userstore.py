@@ -173,12 +173,11 @@ class SqlaUserStore(UserStore):
         db.session.commit()
 
     def remove_user(self, user_id):
-        return NotImplementedError
+        raise NotImplementedError
 
     def get_user_identity(self, user):
         return getattr(user, self.identity_name)
 
     def save_user(self, user):
-        if user.id is not None:
-            db.session.add(user)
+        db.session.add(user)
         db.session.commit()

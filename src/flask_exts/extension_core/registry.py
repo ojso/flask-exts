@@ -1,5 +1,6 @@
 import warnings
 
+from ..plugin_core.registry import PluginRegistry
 from .base import (
     Extension,
     ExtensionDependencyError,
@@ -28,7 +29,14 @@ class ExtensionRegistry:
     def __init__(self):
         """Initialize empty registry"""
         self._extension_classes: dict[str, type[Extension]] = {}
-        self._instances: dict[str, Extension] = {}
+        self._plugins = PluginRegistry(
+            on_cycle=lambda path: ExtensionDependencyError(
+                f"Circular dependency detected: {' -> '.join(path)}"
+            ),
+            on_missing=lambda by, dep: ExtensionNotFoundError(
+                f"Extension '{by}' requires '{dep}' which is not registered"
+            ),
+        )
         self._initialized: set[str] = set()
         self._post_initialized: set[str] = set()
 
@@ -62,7 +70,7 @@ class ExtensionRegistry:
             raise ExtensionError(f"Invalid extension name: '{name}'")
 
         self._extension_classes[name] = extension_class
-        self._instances[name] = ext
+        self._plugins.register(name, ext)
 
         return ext
 
@@ -77,8 +85,7 @@ class ExtensionRegistry:
         """
         if name in self._extension_classes:
             del self._extension_classes[name]
-            if name in self._instances:
-                del self._instances[name]
+            self._plugins.unregister(name)
             self._initialized.discard(name)
             self._post_initialized.discard(name)
             return True
@@ -93,7 +100,7 @@ class ExtensionRegistry:
         Returns:
             Extension instance or None if not found
         """
-        return self._instances.get(name)
+        return self._plugins.get(name)
 
     def list_extensions(self) -> list[Extension]:
         """Get all registered extensions.
@@ -101,7 +108,11 @@ class ExtensionRegistry:
         Returns:
             list[Extension]: Registered extensions
         """
-        extensions = [self._instances[name] for name in self.initialization_order()]
+        extensions: list[Extension] = []
+        for name in self.initialization_order():
+            ext = self.get_extension(name)
+            if ext is not None:
+                extensions.append(ext)
 
         return extensions
 
@@ -116,34 +127,7 @@ class ExtensionRegistry:
             ExtensionNotFoundError: a declared dependency is not registered
             ExtensionDependencyError: dependency graph contains a cycle
         """
-        names = list(self._instances)
-        order: list[str] = []
-        done: set[str] = set()
-        in_progress: list[str] = []
-
-        def visit(name: str) -> None:
-            if name in done:
-                return
-            if name in in_progress:
-                cycle = " -> ".join(in_progress[in_progress.index(name) :] + [name])
-                raise ExtensionDependencyError(f"Circular dependency detected: {cycle}")
-
-            in_progress.append(name)
-            for dep in self._instances[name].dependencies:
-                if dep not in self._instances:
-                    raise ExtensionNotFoundError(
-                        f"Extension '{name}' requires '{dep}' which is not registered"
-                    )
-                visit(dep)
-            in_progress.pop()
-
-            done.add(name)
-            order.append(name)
-
-        for name in names:
-            visit(name)
-
-        return order
+        return self._plugins.ordered()
 
     def init_all(self, app) -> None:
         """Initialize all registered extensions in priority order.
@@ -222,6 +206,8 @@ class ExtensionRegistry:
         """
         for name in reversed(self.initialization_order()):
             ext = self.get_extension(name)
+            if ext is None:
+                continue
             try:
                 ext.shutdown()
             except Exception as e:  # noqa: BLE001 - shutdown must isolate failures
@@ -246,6 +232,8 @@ class ExtensionRegistry:
             return
 
         ext = self.get_extension(name)
+        if ext is None:
+            raise ExtensionNotFoundError(f"Extension '{name}' is not registered")
 
         # Check if all dependencies of an extension are available.
         for dep in ext.dependencies:

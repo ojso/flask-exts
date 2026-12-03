@@ -433,6 +433,9 @@ class RBACAuthorizer(Authorizer):
         if decision is not None:
             return decision
 
+        if not getattr(user, "is_active", True):
+            return False
+
         ctx = self.build_context(user, view=view, fn=fn, obj=obj)
         return requirement.check(ctx)
 

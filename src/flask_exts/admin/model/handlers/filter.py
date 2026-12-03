@@ -115,7 +115,10 @@ class FilterHandler:
                 if "_" not in arg:
                     continue
                 pos, key = arg[3:].split("_", 1)
-                pos = int(pos)
+                try:
+                    pos = int(pos)
+                except ValueError:
+                    continue
                 if key in self._filter_args:
                     idx, flt = self._filter_args[key]
                     value = request.args[arg]
